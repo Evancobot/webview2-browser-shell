@@ -1,0 +1,50 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{78EB0FC4-4A74-4B98-A2C8-EEC8D6476F93}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ChromeClone.Core", "src\ChromeClone.Core\ChromeClone.Core.csproj", "{CFD62319-1DB2-448B-AADE-224EEAF09A02}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ChromeClone.Engine", "src\ChromeClone.Engine\ChromeClone.Engine.csproj", "{ADFB56C9-0445-4826-BDEF-27D56B737216}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ChromeClone.App", "src\ChromeClone.App\ChromeClone.App.csproj", "{972EA743-AE8B-4327-B366-8A5D51765EFF}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{E23AA87D-BB13-4DBA-9276-9A7A80C047F8}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ChromeClone.Core.Tests", "tests\ChromeClone.Core.Tests\ChromeClone.Core.Tests.csproj", "{C0028A99-9941-495B-9D64-3FC0372CE551}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{CFD62319-1DB2-448B-AADE-224EEAF09A02}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CFD62319-1DB2-448B-AADE-224EEAF09A02}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CFD62319-1DB2-448B-AADE-224EEAF09A02}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CFD62319-1DB2-448B-AADE-224EEAF09A02}.Release|Any CPU.Build.0 = Release|Any CPU
+		{ADFB56C9-0445-4826-BDEF-27D56B737216}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{ADFB56C9-0445-4826-BDEF-27D56B737216}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{ADFB56C9-0445-4826-BDEF-27D56B737216}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{ADFB56C9-0445-4826-BDEF-27D56B737216}.Release|Any CPU.Build.0 = Release|Any CPU
+		{972EA743-AE8B-4327-B366-8A5D51765EFF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{972EA743-AE8B-4327-B366-8A5D51765EFF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{972EA743-AE8B-4327-B366-8A5D51765EFF}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{972EA743-AE8B-4327-B366-8A5D51765EFF}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C0028A99-9941-495B-9D64-3FC0372CE551}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C0028A99-9941-495B-9D64-3FC0372CE551}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C0028A99-9941-495B-9D64-3FC0372CE551}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C0028A99-9941-495B-9D64-3FC0372CE551}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{CFD62319-1DB2-448B-AADE-224EEAF09A02} = {78EB0FC4-4A74-4B98-A2C8-EEC8D6476F93}
+		{ADFB56C9-0445-4826-BDEF-27D56B737216} = {78EB0FC4-4A74-4B98-A2C8-EEC8D6476F93}
+		{972EA743-AE8B-4327-B366-8A5D51765EFF} = {78EB0FC4-4A74-4B98-A2C8-EEC8D6476F93}
+		{C0028A99-9941-495B-9D64-3FC0372CE551} = {E23AA87D-BB13-4DBA-9276-9A7A80C047F8}
+	EndGlobalSection
+EndGlobal

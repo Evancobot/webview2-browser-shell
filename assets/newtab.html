@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>新标签页</title>
+<style>
+  :root {
+    --bg: #f6f8fc;
+    --card: #ffffff;
+    --text: #1f1f1f;
+    --subtle: #5f6368;
+    --border: #dadce0;
+    --accent: #0b57d0;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 14vh;
+  }
+  .logo {
+    font-size: 30px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    margin-bottom: 28px;
+    color: var(--text);
+  }
+  .logo span { color: var(--accent); }
+  form { width: min(620px, 86vw); }
+  .search {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 28px;
+    padding: 0 20px;
+    height: 52px;
+    box-shadow: 0 1px 6px rgba(32, 33, 36, 0.12);
+    transition: box-shadow 0.15s ease;
+  }
+  .search:focus-within { box-shadow: 0 1px 12px rgba(32, 33, 36, 0.22); }
+  .search svg { flex: 0 0 auto; }
+  .search input {
+    flex: 1;
+    border: 0;
+    outline: 0;
+    font-size: 16px;
+    background: transparent;
+    color: var(--text);
+  }
+  .hint { margin-top: 12px; font-size: 12px; color: var(--subtle); text-align: center; }
+  .tiles {
+    margin-top: 56px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(96px, 1fr));
+    gap: 18px;
+    width: min(620px, 86vw);
+  }
+  .tile {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 8px 14px;
+    text-align: center;
+    text-decoration: none;
+    color: var(--text);
+    transition: background 0.12s ease, transform 0.12s ease;
+  }
+  .tile:hover { background: #eef2fb; transform: translateY(-2px); }
+  .tile .avatar {
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    margin: 0 auto 10px;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 19px; font-weight: 600;
+  }
+  .tile .name { font-size: 13px; color: var(--subtle); }
+</style>
+</head>
+<body>
+  <div class="logo">Chrome<span>Clone</span></div>
+
+  <form id="searchForm">
+    <div class="search">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+        <circle cx="11" cy="11" r="7" stroke="#5f6368" stroke-width="2" />
+        <path d="M20 20 L16.5 16.5" stroke="#5f6368" stroke-width="2" stroke-linecap="round" />
+      </svg>
+      <input id="q" type="text" autocomplete="off" autofocus
+             placeholder="搜索或输入网址" aria-label="搜索或输入网址" />
+    </div>
+    <div class="hint">按 Enter 搜索（Bing）· 地址栏输入网址可直接访问</div>
+  </form>
+
+  <div class="tiles" id="tiles"></div>
+
+<script>
+  // Common-site shortcuts. Favicons are intentionally not fetched from the
+  // network; letter avatars keep the new-tab page fully offline (plan §8).
+  var SITES = [
+    { name: "Bing",   host: "https://www.bing.com",        color: "#0b57d0" },
+    { name: "百度",   host: "https://www.baidu.com",       color: "#2932e1" },
+    { name: "GitHub", host: "https://github.com",          color: "#24292f" },
+    { name: "知乎",   host: "https://www.zhihu.com",       color: "#0066ff" },
+    { name: "B 站",   host: "https://www.bilibili.com",    color: "#fb7299" },
+    { name: "微博",   host: "https://weibo.com",           color: "#e6162d" },
+    { name: "京东",   host: "https://www.jd.com",          color: "#e1251b" },
+    { name: "菜鸟",   host: "https://www.cainiao.com",     color: "#1296db" }
+  ];
+
+  var tiles = document.getElementById("tiles");
+  SITES.forEach(function (site) {
+    var a = document.createElement("a");
+    a.className = "tile";
+    a.href = site.host;
+    var initial = site.name.charAt(0);
+    a.innerHTML =
+      '<div class="avatar" style="background:' + site.color + '">' + initial + '</div>' +
+      '<div class="name">' + site.name + '</div>';
+    tiles.appendChild(a);
+  });
+
+  // Submit to the host. The WebView2 adapter listens for "search:<text>".
+  document.getElementById("searchForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var text = document.getElementById("q").value;
+    if (text && text.trim()) {
+      window.chrome.webview.postMessage("search:" + text);
+    }
+  });
+</script>
+</body>
+</html>

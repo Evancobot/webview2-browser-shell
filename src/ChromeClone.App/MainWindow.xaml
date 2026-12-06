@@ -1,0 +1,112 @@
+<Window x:Class="ChromeClone.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="ChromeClone"
+        Width="1200" Height="800"
+        MinWidth="720" MinHeight="480"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="None"
+        Background="{StaticResource ChromeToolbarBrush}"
+        StateChanged="OnWindowStateChanged">
+
+    <shell:WindowChrome.WindowChrome>
+        <!-- CaptionHeight covers the 40px toolbar so it stays draggable and
+             supports double-click maximize; interactive controls opt out via
+             WindowChrome.IsHitTestVisibleInChrome. Resize grips retained. -->
+        <shell:WindowChrome CaptionHeight="40"
+                            ResizeBorderThickness="6"
+                            GlassFrameThickness="0"
+                            CornerRadius="0"
+                            UseAeroCaptionButtons="False" />
+    </shell:WindowChrome.WindowChrome>
+
+    <Border x:Name="RootBorder" BorderBrush="{StaticResource ChromeBorderBrush}" BorderThickness="1">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="40" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- Toolbar / custom caption area -->
+            <Grid Grid.Row="0" Background="{StaticResource ChromeToolbarBrush}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Navigation cluster -->
+                <StackPanel Grid.Column="0" Orientation="Horizontal"
+                            VerticalAlignment="Center" Margin="8,0,4,0"
+                            shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Button x:Name="BackButton" Style="{StaticResource NavButton}"
+                            ToolTip="后退 (Alt+←)" Click="OnBackClick">
+                        <Path Data="{StaticResource IconBack}" Stroke="{StaticResource ChromeTextBrush}"
+                              StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                    </Button>
+                    <Button x:Name="ForwardButton" Style="{StaticResource NavButton}"
+                            ToolTip="前进 (Alt+→)" Margin="2,0,0,0" Click="OnForwardClick">
+                        <Path Data="{StaticResource IconForward}" Stroke="{StaticResource ChromeTextBrush}"
+                              StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                    </Button>
+                    <Button x:Name="ReloadStopButton" Style="{StaticResource NavButton}"
+                            ToolTip="刷新 (F5)" Margin="2,0,0,0" Click="OnReloadStopClick">
+                        <Grid Width="20" Height="20">
+                            <Path x:Name="ReloadIcon" Data="{StaticResource IconReload}"
+                                  Stroke="{StaticResource ChromeTextBrush}" StrokeThickness="2"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                            <Path x:Name="StopIcon" Data="{StaticResource IconStop}"
+                                  Stroke="{StaticResource ChromeTextBrush}" StrokeThickness="2"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                  Visibility="Collapsed" />
+                        </Grid>
+                    </Button>
+                </StackPanel>
+
+                <!-- Omnibox -->
+                <Border Grid.Column="1" Margin="4,6" CornerRadius="18"
+                        Background="{StaticResource ChromeFieldBrush}"
+                        BorderBrush="{StaticResource ChromeBorderBrush}" BorderThickness="1"
+                        shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                    <TextBox x:Name="AddressBox" VerticalAlignment="Center"
+                             BorderThickness="0" Background="Transparent"
+                             Foreground="{StaticResource ChromeTextBrush}"
+                             CaretBrush="{StaticResource ChromeTextBrush}"
+                             FontSize="14" Padding="14,0" Height="28"
+                             VerticalContentAlignment="Center"
+                             KeyDown="OnAddressKeyDown" GotKeyboardFocus="OnAddressGotFocus" />
+                </Border>
+
+                <!-- Caption buttons -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal"
+                            shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Button x:Name="MinButton" Style="{StaticResource CaptionButton}"
+                            ToolTip="最小化" Click="OnMinimizeClick">
+                        <Path Data="{StaticResource IconMinimize}" Stroke="{StaticResource ChromeTextBrush}"
+                              StrokeThickness="1.5" StrokeStartLineCap="Round" />
+                    </Button>
+                    <Button x:Name="MaxRestoreButton" Style="{StaticResource CaptionButton}"
+                            ToolTip="最大化" Click="OnMaxRestoreClick">
+                        <Grid Width="14" Height="14">
+                            <Path x:Name="MaxIcon" Data="{StaticResource IconMaximize}"
+                                  Stroke="{StaticResource ChromeTextBrush}" StrokeThickness="1.5"
+                                  StrokeLineJoin="Round" />
+                            <Path x:Name="RestoreIcon" Data="{StaticResource IconRestore}"
+                                  Stroke="{StaticResource ChromeTextBrush}" StrokeThickness="1.5"
+                                  StrokeLineJoin="Round" Visibility="Collapsed" />
+                        </Grid>
+                    </Button>
+                    <Button x:Name="CloseButton" Style="{StaticResource CloseCaptionButton}"
+                            ToolTip="关闭" Click="OnCloseClick">
+                        <Path Data="{StaticResource IconClose}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                              StrokeThickness="1.5" StrokeStartLineCap="Round" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <!-- Web content host; the engine's FrameworkElement is injected here. -->
+            <Grid x:Name="WebHost" Grid.Row="1" Background="White" />
+        </Grid>
+    </Border>
+</Window>
