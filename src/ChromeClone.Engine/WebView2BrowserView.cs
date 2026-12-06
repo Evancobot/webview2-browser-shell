@@ -6,27 +6,32 @@ using Microsoft.Web.WebView2.Wpf;
 namespace ChromeClone.Engine;
 
 /// <summary>
-/// WebView2 implementation of <see cref="IBrowserView"/>. Owns the WebView2
-/// lifecycle (EnsureCoreWebView2Async is called exactly once), maps the local
-/// new-tab page through a virtual host, and translates engine events into
-/// <see cref="NavigationSnapshot"/> pushes for the UI.
+/// WebView2 implementation of <see cref="IBrowserView"/>. Each tab owns one
+/// instance (its own WebView2/controller) while sharing a process-wide
+/// <see cref="CoreWebView2Environment"/> via the injected factory. Owns the
+/// WebView2 lifecycle (EnsureCoreWebView2Async is called exactly once), maps
+/// the local new-tab page through a virtual host, and translates engine events
+/// into <see cref="NavigationSnapshot"/> pushes for the UI.
 /// </summary>
 public sealed class WebView2BrowserView : IBrowserView
 {
     public const string NewTabVirtualHost = "chromeclone.newtab";
 
     private readonly WebView2 _webView = new();
-    private readonly string _userDataFolder;
+    private readonly IWebView2EnvironmentFactory _environmentFactory;
     private readonly string _assetFolder;
     private bool _created;
     private bool _disposed;
     private bool _isLoading;
 
-    public WebView2BrowserView(string userDataFolder, string assetFolder)
+    public WebView2BrowserView(IWebView2EnvironmentFactory environmentFactory, string assetFolder)
     {
-        _userDataFolder = userDataFolder ?? throw new ArgumentNullException(nameof(userDataFolder));
+        _environmentFactory = environmentFactory ?? throw new ArgumentNullException(nameof(environmentFactory));
         _assetFolder = assetFolder ?? throw new ArgumentNullException(nameof(assetFolder));
+        Id = Guid.NewGuid().ToString("N");
     }
+
+    public string Id { get; }
 
     public event EventHandler<NavigationSnapshot>? StateChanged;
     public event EventHandler<string>? NewTabSearch;
@@ -40,13 +45,9 @@ public sealed class WebView2BrowserView : IBrowserView
             return;
         }
 
-        Directory.CreateDirectory(_userDataFolder);
         Directory.CreateDirectory(_assetFolder);
 
-        var environment = await CoreWebView2Environment.CreateAsync(
-            browserExecutableFolder: null,
-            userDataFolder: _userDataFolder);
-
+        var environment = await _environmentFactory.GetOrCreateAsync();
         await _webView.EnsureCoreWebView2Async(environment);
         _created = true;
 
@@ -75,7 +76,7 @@ public sealed class WebView2BrowserView : IBrowserView
         core.HistoryChanged += (_, _) => PublishState();
         core.DocumentTitleChanged += (_, _) => PublishState();
 
-        // New-tab page posts { type: "search", text } when its box is submitted.
+        // New-tab page posts "search:<text>" when its box is submitted.
         core.WebMessageReceived += OnWebMessageReceived;
 
         NavigateToNewTab();
@@ -143,7 +144,7 @@ public sealed class WebView2BrowserView : IBrowserView
         }
         catch (ArgumentException)
         {
-            return; // Non-string payload (e.g. JSON object) — ignore at M0.
+            return; // Non-string payload (e.g. JSON object) — ignore at M1.
         }
 
         if (string.IsNullOrWhiteSpace(raw))
@@ -151,7 +152,6 @@ public sealed class WebView2BrowserView : IBrowserView
             return;
         }
 
-        // Protocol: "search:<raw text>". Keep it deliberately simple for M0.
         const string prefix = "search:";
         if (raw.StartsWith(prefix, StringComparison.Ordinal))
         {
