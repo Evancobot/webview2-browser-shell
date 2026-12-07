@@ -16,6 +16,7 @@
   <ItemGroup>
     <ProjectReference Include="..\ChromeClone.Engine\ChromeClone.Engine.csproj" />
     <ProjectReference Include="..\ChromeClone.Core\ChromeClone.Core.csproj" />
+    <ProjectReference Include="..\ChromeClone.Data\ChromeClone.Data.csproj" />
   </ItemGroup>
 
   <ItemGroup>

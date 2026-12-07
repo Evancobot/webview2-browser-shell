@@ -138,6 +138,10 @@ public partial class MainWindow : Window
         {
             await CreateTabAsync();
         }
+
+        // M3 引导：本地历史库为空且检测到 Edge/Chrome 数据时，后台异步导入，
+        // 不 await、不弹模态、异常已在组合根内吞掉，绝不阻塞启动或影响浏览。
+        _ = _profileServices.TryImportChromiumDataInBackgroundAsync();
     }
 
     // ---- Tab lifecycle ----
