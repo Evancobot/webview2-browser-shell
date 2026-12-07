@@ -23,6 +23,7 @@ public sealed class WebView2BrowserView : IBrowserView
     private bool _created;
     private bool _disposed;
     private bool _isLoading;
+    private bool _lastNavigationSuccess = true;
 
     public WebView2BrowserView(IWebView2EnvironmentFactory environmentFactory, string assetFolder)
     {
@@ -65,11 +66,14 @@ public sealed class WebView2BrowserView : IBrowserView
         core.NavigationStarting += (_, _) =>
         {
             _isLoading = true;
+            _lastNavigationSuccess = true;
             PublishState();
         };
-        core.NavigationCompleted += (_, _) =>
+        core.NavigationCompleted += (_, e) =>
         {
             _isLoading = false;
+            // IsSuccess 反射核实于 WebView2 1.0.2903.40（Boolean 属性，真实存在）。
+            _lastNavigationSuccess = e.IsSuccess;
             PublishState();
         };
         core.SourceChanged += (_, _) => PublishState();
@@ -89,6 +93,7 @@ public sealed class WebView2BrowserView : IBrowserView
             return;
         }
 
+        _lastNavigationSuccess = true;
         _webView.CoreWebView2.Navigate(url);
     }
 
@@ -172,7 +177,8 @@ public sealed class WebView2BrowserView : IBrowserView
             Title: core.DocumentTitle,
             IsLoading: _isLoading,
             CanGoBack: core.CanGoBack,
-            CanGoForward: core.CanGoForward);
+            CanGoForward: core.CanGoForward,
+            IsSuccess: _lastNavigationSuccess);
 
         StateChanged?.Invoke(this, snapshot);
     }

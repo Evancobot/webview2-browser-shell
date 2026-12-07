@@ -29,9 +29,12 @@ public sealed partial class InputClassifier
 
     public SearchEngine DefaultEngine { get; }
 
-    public InputClassifier(SearchEngine? defaultEngine = null)
+    private readonly KeywordRegistry? _keywords;
+
+    public InputClassifier(SearchEngine? defaultEngine = null, KeywordRegistry? keywords = null)
     {
         DefaultEngine = defaultEngine ?? SearchEngine.Bing;
+        _keywords = keywords;
     }
 
     public NavigationRequest Classify(string rawInput)
@@ -59,27 +62,40 @@ public sealed partial class InputClassifier
             return NavigationRequest.ForUrl(new Uri(input).AbsoluteUri);
         }
 
-        // 3. Anything containing whitespace cannot be a URL -> search. This also
+        // 3. Keyword prefix, e.g. "b 关键词" -> Bing, "d 关键词" -> Baidu.
+        //    Must run before the whitespace->search rule below, otherwise the
+        //    embedded space always wins. Explicit-scheme inputs never reach here.
+        if (_keywords is not null
+            && _keywords.TryResolve(input, out var keywordDef, out var keywordQuery)
+            && keywordDef is not null)
+        {
+            return NavigationRequest.ForKeyword(
+                keywordDef.Engine.BuildUrl(keywordQuery),
+                keywordDef.Trigger,
+                keywordQuery);
+        }
+
+        // 4. Anything containing whitespace cannot be a URL -> search. This also
         //    covers the DoD case "船舶 混合整数规划".
         if (input.Contains(' ') || input.Contains('\t'))
         {
             return Search(input);
         }
 
-        // 4. Localhost, with optional port/path.
+        // 5. Localhost, with optional port/path.
         if (input.StartsWith("localhost", StringComparison.OrdinalIgnoreCase) &&
             (input.Length == 9 || input[9] is ':' or '/'))
         {
             return NavigationRequest.ForUrl("http://" + input);
         }
 
-        // 5. IPv4 literal, with optional port/path.
+        // 6. IPv4 literal, with optional port/path.
         if (Ipv4Regex().IsMatch(input))
         {
             return NavigationRequest.ForUrl("http://" + input);
         }
 
-        // 6. Domain-like host. Strip any path/query/port first, then require an
+        // 7. Domain-like host. Strip any path/query/port first, then require an
         //    alpha TLD. "baidu.com" -> navigate; "some phrase" -> search.
         var hostEnd = input.IndexOfAny(new[] { '/', '?', '#' });
         var authority = hostEnd >= 0 ? input[..hostEnd] : input;
@@ -90,7 +106,7 @@ public sealed partial class InputClassifier
             return NavigationRequest.ForUrl("http://" + input);
         }
 
-        // 7. Everything else is a search query.
+        // 8. Everything else is a search query.
         return Search(input);
     }
 

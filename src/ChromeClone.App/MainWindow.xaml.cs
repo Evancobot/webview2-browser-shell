@@ -6,7 +6,10 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
+using ChromeClone.App.Services;
+using ChromeClone.App.ViewModels;
 using ChromeClone.Core.Navigation;
+using ChromeClone.Core.Omnibox;
 using ChromeClone.Core.Search;
 using ChromeClone.Core.Session;
 using ChromeClone.Core.Tabs;
@@ -19,7 +22,10 @@ public partial class MainWindow : Window
     private const string SessionFileName = "snapshot.json";
 
     private readonly InputClassifier _classifier = new(SearchEngine.Bing);
+    private readonly ProfileServices _profileServices = new();
+    private readonly OmniboxViewModel _omnibox;
     private readonly ObservableCollection<TabViewModel> _tabs = new();
+    private bool _suppressOmniboxSync;
     private readonly ClosedTabRegistry _closedTabs = new();
     private readonly DispatcherTimer _saveTimer;
     private readonly Dictionary<TabViewModel, Border> _tabChrome = new();
@@ -39,6 +45,10 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        _omnibox = new OmniboxViewModel(_profileServices.Omnibox);
+        OmniboxPopup.DataContext = _omnibox;
+        AddressBorder.SizeChanged += (_, _) =>
+            OmniboxPopupBorder.Width = Math.Max(420, AddressBorder.ActualWidth);
         Loaded += OnLoaded;
         AddressBox.LostKeyboardFocus += (_, _) => _suppressAddressSync = false;
 
@@ -142,6 +152,7 @@ public partial class MainWindow : Window
         var view = _viewFactory.Create();
         var tab = new TabViewModel(view);
         tab.NewTabSearchRequested += OnTabNewTabSearch;
+        _profileServices.AttachHistoryTracking(view);
 
         _tabs.Add(tab);
         WebHost.Children.Add(view.Visual);
@@ -195,6 +206,7 @@ public partial class MainWindow : Window
         WebHost.Children.Remove(tab.View.Visual);
         tab.PropertyChanged -= OnTabPropertyChanged;
         tab.NewTabSearchRequested -= OnTabNewTabSearch;
+        _profileServices.DetachHistoryTracking(tab.View);
         tab.Dispose();
 
         if (_tabs.Count == 0)
@@ -452,7 +464,10 @@ public partial class MainWindow : Window
 
         if (!_suppressAddressSync)
         {
+            _suppressOmniboxSync = true;
             AddressBox.Text = _activeTab.Url;
+            _suppressOmniboxSync = false;
+            _omnibox.Close();
         }
 
         Title = _activeTab.IsNewTab || string.IsNullOrWhiteSpace(_activeTab.Title)
@@ -481,23 +496,144 @@ public partial class MainWindow : Window
 
     // ---- Omnibox ----
 
-    private void OnAddressKeyDown(object sender, KeyEventArgs e)
+    private void OnAddressTextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
     {
-        if (e.Key != Key.Enter || _activeTab is null)
+        // 程序化同步 URL（SyncToolbarFromActive）时不触发查询，避免导航中途弹出建议。
+        if (_suppressOmniboxSync)
         {
             return;
         }
 
-        e.Handled = true;
-        var request = _classifier.Classify(AddressBox.Text);
-        _activeTab.View.Navigate(request.Target);
+        _omnibox.InputText = AddressBox.Text;
+    }
+
+    private void OnAddressKeyDown(object sender, KeyEventArgs e)
+    {
+        // IME 组合期（中文输入法组词中）不拦截任何键，交给输入法处理。
+        if (e.Key == Key.ImeProcessed)
+        {
+            return;
+        }
+
+        switch (e.Key)
+        {
+            case Key.Down:
+                if (_omnibox.MoveNext())
+                {
+                    e.Handled = true;
+                }
+                break;
+
+            case Key.Up:
+                if (_omnibox.MovePrevious())
+                {
+                    e.Handled = true;
+                }
+                break;
+
+            case Key.Tab when !Keyboard.Modifiers.HasFlag(ModifierKeys.Control):
+                var completion = _omnibox.CompleteTab();
+                if (completion is not null)
+                {
+                    SetAddressTextKeepCaret(completion);
+                    e.Handled = true;
+                }
+                break;
+
+            case Key.Delete:
+                if (_omnibox.TryDeleteSelected())
+                {
+                    e.Handled = true;
+                }
+                break;
+
+            case Key.Enter:
+                if (_activeTab is null)
+                {
+                    return;
+                }
+
+                e.Handled = true;
+                CommitOmniboxNavigation();
+                break;
+
+            case Key.Escape:
+                // 弹窗打开时 Preview 层已处理关闭；这里兜底收口焦点行为。
+                if (_omnibox.IsOpen)
+                {
+                    _omnibox.Close();
+                    e.Handled = true;
+                }
+                break;
+        }
+    }
+
+    private void CommitOmniboxNavigation()
+    {
+        if (_activeTab is null)
+        {
+            return;
+        }
+
+        var selected = _omnibox.Commit();
+        if (selected is not null)
+        {
+            // 选中建议：直接导航到建议目标（搜索/历史/书签/捷径）。
+            SetAddressTextKeepCaret(selected.DestinationUrl);
+            _activeTab.View.Navigate(selected.DestinationUrl);
+        }
+        else
+        {
+            // 无选中：按输入原文分类导航，并回写一条 typed 历史。
+            var request = _classifier.Classify(AddressBox.Text);
+            _omnibox.CommitRawNavigation(request);
+            _activeTab.View.Navigate(request.Target);
+        }
+
         Keyboard.ClearFocus();
+    }
+
+    private void SetAddressTextKeepCaret(string text)
+    {
+        _suppressOmniboxSync = true;
+        AddressBox.Text = text;
+        AddressBox.CaretIndex = text.Length;
+        _suppressOmniboxSync = false;
+    }
+
+    private void OnOmniboxMouseActivate(object sender, MouseButtonEventArgs e)
+    {
+        // 鼠标双击仅作为键盘之外的补充入口；DoD#3 要求的全键盘路径不依赖它。
+        if (sender is not System.Windows.Controls.ListBox list ||
+            list.SelectedItem is not OmniboxSuggestionItemViewModel item ||
+            _activeTab is null)
+        {
+            return;
+        }
+
+        var model = item.Model;
+        _profileServices.Omnibox.CommitSelection(model, AddressBox.Text);
+        _omnibox.Close();
+        SetAddressTextKeepCaret(model.DestinationUrl);
+        _activeTab.View.Navigate(model.DestinationUrl);
+        Keyboard.ClearFocus();
+        e.Handled = true;
     }
 
     private void OnAddressGotFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
         AddressBox.SelectAll();
         _suppressAddressSync = true;
+        _omnibox.ReopenIfHasResults();
+    }
+
+    private void OnAddressLostFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        // 焦点离开地址栏（且没有落到弹窗内）时收起建议，避免浮层悬挂。
+        if (!OmniboxPopup.IsKeyboardFocusWithin)
+        {
+            _omnibox.Close();
+        }
     }
 
     // ---- Toolbar buttons ----
@@ -593,6 +729,75 @@ public partial class MainWindow : Window
         var ctrl = (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control;
         var shift = (Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift;
         var alt = (Keyboard.Modifiers & ModifierKeys.Alt) == ModifierKeys.Alt;
+        var addressFocused = ReferenceEquals(Keyboard.FocusedElement, AddressBox);
+
+        // 焦点守卫 + Omnibox 按键统一在 Preview（隧道）阶段处理。WPF 的 KeyboardNavigation
+        // 把 Tab 焦点转移、方向键导航注册在 KeyDown 类处理器，先于实例 OnAddressKeyDown；
+        // 若不在这里拦截，DOWN 会把焦点移进 WebView2（Document）、Tab 会跳走焦点，
+        // 建议浮层随即失焦关闭，键盘选择整条链路失效（DoD#3）。
+        // 中文 IME 激活时方向键/Tab 的 e.Key 为 ImeProcessed，真实键在 ImeProcessedKey，
+        // 必须先解析有效键，否则导航键会被一刀切守卫跳过。
+        if (addressFocused)
+        {
+            var effectiveKey = e.Key == Key.ImeProcessed ? e.ImeProcessedKey : e.Key;
+            var omniboxHandled = true;
+            switch (effectiveKey)
+            {
+                case Key.Down:
+                    _omnibox.MoveNext();
+                    break;
+                case Key.Up:
+                    _omnibox.MovePrevious();
+                    break;
+                case Key.Tab when !ctrl && !alt:
+                    // 普通 Tab：用选中项补全地址栏；无选中时不拦截，交给默认焦点导航。
+                    var completion = _omnibox.CompleteTab();
+                    if (completion is not null)
+                    {
+                        SetAddressTextKeepCaret(completion);
+                    }
+                    else
+                    {
+                        omniboxHandled = false;
+                    }
+                    break;
+                case Key.Tab when ctrl:
+                    // 地址栏内 Ctrl+Tab 不切标签。
+                    break;
+                case Key.Delete:
+                    if (!_omnibox.TryDeleteSelected())
+                    {
+                        omniboxHandled = false; // 无可删项时放行默认删除行为
+                    }
+                    break;
+                case Key.Enter:
+                    if (_activeTab is not null)
+                    {
+                        CommitOmniboxNavigation();
+                    }
+                    break;
+                case Key.Escape when !ctrl && !alt:
+                    if (_omnibox.IsOpen)
+                    {
+                        _omnibox.Close();
+                    }
+                    else
+                    {
+                        omniboxHandled = false; // 无弹窗时放行全局停止加载
+                    }
+                    break;
+                default:
+                    omniboxHandled = false;
+                    break;
+            }
+
+            if (omniboxHandled)
+            {
+                e.Handled = true;
+                base.OnPreviewKeyDown(e);
+                return;
+            }
+        }
 
         switch (e.Key)
         {
@@ -717,6 +922,7 @@ public partial class MainWindow : Window
 
         _tabs.Clear();
         _tabChrome.Clear();
+        _profileServices.Dispose();
         base.OnClosed(e);
     }
 }

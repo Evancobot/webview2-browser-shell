@@ -101,18 +101,96 @@
                     </Button>
                 </StackPanel>
 
-                <Border Grid.Column="1" Margin="4,6" CornerRadius="18"
-                        Background="{StaticResource ChromeFieldBrush}"
-                        BorderBrush="{StaticResource ChromeBorderBrush}" BorderThickness="1"
-                        shell:WindowChrome.IsHitTestVisibleInChrome="True">
-                    <TextBox x:Name="AddressBox" VerticalAlignment="Center"
-                             BorderThickness="0" Background="Transparent"
-                             Foreground="{StaticResource ChromeTextBrush}"
-                             CaretBrush="{StaticResource ChromeTextBrush}"
-                             FontSize="14" Padding="14,0" Height="28"
-                             VerticalContentAlignment="Center"
-                             KeyDown="OnAddressKeyDown" GotKeyboardFocus="OnAddressGotFocus" />
-                </Border>
+                <Grid Grid.Column="1" Margin="4,6"
+                      shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Border x:Name="AddressBorder" CornerRadius="18"
+                            Background="{StaticResource ChromeFieldBrush}"
+                            BorderBrush="{StaticResource ChromeBorderBrush}" BorderThickness="1">
+                        <TextBox x:Name="AddressBox" VerticalAlignment="Center"
+                                 BorderThickness="0" Background="Transparent"
+                                 Foreground="{StaticResource ChromeTextBrush}"
+                                 CaretBrush="{StaticResource ChromeTextBrush}"
+                                 FontSize="14" Padding="14,0" Height="28"
+                                 VerticalContentAlignment="Center"
+                                 TextChanged="OnAddressTextChanged"
+                                 KeyDown="OnAddressKeyDown"
+                                 GotKeyboardFocus="OnAddressGotFocus"
+                                 LostKeyboardFocus="OnAddressLostFocus" />
+                    </Border>
+
+                    <!-- Omnibox 建议浮层：StaysOpen=True 由 ViewModel 完全控制开关，
+                         内部 ListBox 不聚焦，键盘事件始终留在地址栏（DoD#3）。 -->
+                    <Popup x:Name="OmniboxPopup"
+                           PlacementTarget="{Binding ElementName=AddressBorder}"
+                           Placement="Bottom"
+                           StaysOpen="True"
+                           AllowsTransparency="True"
+                           PopupAnimation="Fade"
+                           HorizontalOffset="0" VerticalOffset="2"
+                           IsOpen="{Binding IsOpen, Mode=OneWay}">
+                        <Border x:Name="OmniboxPopupBorder"
+                                Background="{StaticResource ChromeFieldBrush}"
+                                BorderBrush="{StaticResource ChromeBorderBrush}" BorderThickness="1"
+                                CornerRadius="12" MinWidth="420" MaxWidth="680">
+                            <ListBox x:Name="OmniboxList"
+                                     ItemsSource="{Binding Items}"
+                                     SelectedIndex="{Binding SelectedIndex, Mode=OneWay}"
+                                     Background="Transparent" BorderThickness="0"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     Focusable="False" IsHitTestVisible="True"
+                                     MouseDoubleClick="OnOmniboxMouseActivate">
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem">
+                                        <Setter Property="Focusable" Value="False" />
+                                        <Setter Property="Padding" Value="0" />
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="ListBoxItem">
+                                                    <Border x:Name="row" Background="Transparent" Padding="12,7">
+                                                        <ContentPresenter />
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="row" Property="Background" Value="#F1F3F4" />
+                                                        </Trigger>
+                                                        <!-- 监听 ListBoxItem 原生 IsSelected：既驱动高亮，
+                                                             也让 UIA SelectionItemPattern 能读到选中（DoD#3 可测）。 -->
+                                                        <Trigger Property="IsSelected" Value="True">
+                                                            <Setter TargetName="row" Property="Background" Value="#E8F0FE" />
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.Column="0" Background="#E8EAED" CornerRadius="6"
+                                                    Padding="6,1" Margin="0,0,10,0" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding TypeLabel}" FontSize="11"
+                                                           Foreground="{StaticResource ChromeSubtleTextBrush}" />
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding DisplayText}" FontSize="13"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           Foreground="{StaticResource ChromeTextBrush}" />
+                                                <TextBlock Text="{Binding Description}" FontSize="11"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           Foreground="{StaticResource ChromeSubtleTextBrush}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Border>
+                    </Popup>
+                </Grid>
             </Grid>
 
             <!-- ===== Row 2: per-tab WebView2 host; all views live here, only active visible ===== -->

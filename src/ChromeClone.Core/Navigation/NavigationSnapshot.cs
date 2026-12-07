@@ -9,4 +9,5 @@ public sealed record NavigationSnapshot(
     string Title,
     bool IsLoading,
     bool CanGoBack,
-    bool CanGoForward);
+    bool CanGoForward,
+    bool IsSuccess = true);
