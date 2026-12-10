@@ -1,0 +1,14 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- 浅色主题：沿用 M0–M3 的 Chrome 浅灰配色（plan §8，无专有素材）。键名与 Dark.xaml 完全一致。 -->
+    <Color x:Key="ChromeToolbarColor">#DEE1E6</Color>
+    <SolidColorBrush x:Key="ChromeToolbarBrush" Color="#DEE1E6" />
+    <SolidColorBrush x:Key="ChromeCaptionHoverBrush" Color="#C7CACD" />
+    <SolidColorBrush x:Key="ChromeCloseHoverBrush" Color="#E81123" />
+    <SolidColorBrush x:Key="ChromeFieldBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="ChromeTextBrush" Color="#1F1F1F" />
+    <SolidColorBrush x:Key="ChromeSubtleTextBrush" Color="#5F6368" />
+    <SolidColorBrush x:Key="ChromeBorderBrush" Color="#C4C7CC" />
+    <SolidColorBrush x:Key="ChromeAccentBrush" Color="#0B57D0" />
+</ResourceDictionary>

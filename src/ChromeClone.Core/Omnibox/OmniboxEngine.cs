@@ -47,35 +47,44 @@ public sealed class OmniboxEngine
         var query = input.Trim();
         var candidates = new List<ScoredCandidate>(32);
 
-        foreach (var entry in _shortcuts.GetAll())
+        if (_options.EnableShortcutSuggestions)
         {
-            var scored = ScoreShortcut(entry, query, now);
-            if (scored is not null)
+            foreach (var entry in _shortcuts.GetAll())
             {
-                candidates.Add(scored);
+                var scored = ScoreShortcut(entry, query, now);
+                if (scored is not null)
+                {
+                    candidates.Add(scored);
+                }
             }
         }
 
-        foreach (var entry in _history.GetAll())
+        if (_options.EnableHistorySuggestions)
         {
-            if (entry.Hidden)
+            foreach (var entry in _history.GetAll())
             {
-                continue;
-            }
+                if (entry.Hidden)
+                {
+                    continue;
+                }
 
-            var scored = ScoreHistory(entry, query, now);
-            if (scored is not null)
-            {
-                candidates.Add(scored);
+                var scored = ScoreHistory(entry, query, now);
+                if (scored is not null)
+                {
+                    candidates.Add(scored);
+                }
             }
         }
 
-        foreach (var entry in _bookmarks.GetAll())
+        if (_options.EnableBookmarkSuggestions)
         {
-            var scored = ScoreBookmark(entry, query, now);
-            if (scored is not null)
+            foreach (var entry in _bookmarks.GetAll())
             {
-                candidates.Add(scored);
+                var scored = ScoreBookmark(entry, query, now);
+                if (scored is not null)
+                {
+                    candidates.Add(scored);
+                }
             }
         }
 
@@ -121,6 +130,12 @@ public sealed class OmniboxEngine
 
     private IReadOnlyList<OmniboxSuggestion> BuildTopSites(DateTimeOffset now)
     {
+        // 空输入 Top 站点依赖历史，若历史建议被禁用则直接返回空列表。
+        if (!_options.EnableHistorySuggestions)
+        {
+            return Array.Empty<OmniboxSuggestion>();
+        }
+
         var bookmarked = BuildBookmarkUrlSet();
         var candidates = new List<ScoredCandidate>();
 

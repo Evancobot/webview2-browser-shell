@@ -27,7 +27,7 @@ public sealed partial class InputClassifier
     [GeneratedRegex(@"^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}(?::\d+)?(?:[/?#].*)?$")]
     private static partial Regex Ipv4Regex();
 
-    public SearchEngine DefaultEngine { get; }
+    public SearchEngine DefaultEngine { get; private set; }
 
     private readonly KeywordRegistry? _keywords;
 
@@ -35,6 +35,14 @@ public sealed partial class InputClassifier
     {
         DefaultEngine = defaultEngine ?? SearchEngine.Bing;
         _keywords = keywords;
+    }
+
+    /// <summary>
+    /// 运行时替换默认搜索引擎（偏好变更时调用）。
+    /// </summary>
+    public void UpdateDefaultEngine(SearchEngine engine)
+    {
+        DefaultEngine = engine ?? throw new ArgumentNullException(nameof(engine));
     }
 
     public NavigationRequest Classify(string rawInput)

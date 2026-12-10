@@ -1,0 +1,183 @@
+<Window x:Class="ChromeClone.App.Settings.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:ChromeClone.App.Settings"
+        xmlns:app="clr-namespace:ChromeClone.App"
+        xmlns:panels="clr-namespace:ChromeClone.App.Settings.Panels"
+        Title="设置 - ChromeClone"
+        Width="900" Height="650"
+        MinWidth="700" MinHeight="500"
+        WindowStartupLocation="CenterOwner"
+        Background="{StaticResource ChromeFieldBrush}"
+        FontSize="13">
+
+    <Window.Resources>
+        <!-- Converters -->
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+        <app:InverseBoolConverter x:Key="InverseBool" />
+        <app:StringToVisibilityConverter x:Key="StringToVis" />
+
+        <!-- 面板模板 -->
+        <DataTemplate x:Key="AppearanceTemplate">
+            <panels:AppearancePanel />
+        </DataTemplate>
+        <DataTemplate x:Key="StartupTemplate">
+            <panels:StartupPanel />
+        </DataTemplate>
+        <DataTemplate x:Key="SearchTemplate">
+            <panels:SearchPanel />
+        </DataTemplate>
+        <DataTemplate x:Key="PrivacyTemplate">
+            <panels:PrivacyPanel />
+        </DataTemplate>
+        <DataTemplate x:Key="DownloadsTemplate">
+            <panels:DownloadsPanel />
+        </DataTemplate>
+        <DataTemplate x:Key="LanguagesTemplate">
+            <panels:LanguagesPanel />
+        </DataTemplate>
+        <DataTemplate x:Key="PasswordsTemplate">
+            <panels:PasswordsPanel />
+        </DataTemplate>
+        <DataTemplate x:Key="AboutTemplate">
+            <panels:AboutPanel />
+        </DataTemplate>
+
+        <!-- 模板选择器 -->
+        <local:PanelTemplateSelector x:Key="PanelTemplateSelector"
+                                      AppearanceTemplate="{StaticResource AppearanceTemplate}"
+                                      StartupTemplate="{StaticResource StartupTemplate}"
+                                      SearchTemplate="{StaticResource SearchTemplate}"
+                                      PrivacyTemplate="{StaticResource PrivacyTemplate}"
+                                      DownloadsTemplate="{StaticResource DownloadsTemplate}"
+                                      LanguagesTemplate="{StaticResource LanguagesTemplate}"
+                                      PasswordsTemplate="{StaticResource PasswordsTemplate}"
+                                      AboutTemplate="{StaticResource AboutTemplate}" />
+
+        <!-- 按钮样式 -->
+        <Style x:Key="StandardButton" TargetType="Button">
+            <Setter Property="Background" Value="{StaticResource ChromeToolbarBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource ChromeTextBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource ChromeBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="4" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="{StaticResource ChromeCaptionHoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.5" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource StandardButton}">
+            <Setter Property="Foreground" Value="#D93025" />
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="220" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- ===== 左侧面板导航 ===== -->
+            <Border Grid.Column="0"
+                    Background="{StaticResource ChromeToolbarBrush}"
+                    BorderBrush="{StaticResource ChromeBorderBrush}"
+                    BorderThickness="0,0,1,0">
+
+                <DockPanel>
+                    <!-- 顶部搜索框 -->
+                    <Border DockPanel.Dock="Top"
+                            CornerRadius="16"
+                            Background="{StaticResource ChromeFieldBrush}"
+                            BorderBrush="{StaticResource ChromeBorderBrush}"
+                            BorderThickness="1"
+                            Margin="12,12,12,8">
+                        <TextBox Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}"
+                                 FontSize="13" Padding="12,4" Height="28"
+                                 VerticalContentAlignment="Center"
+                                 BorderThickness="0" Background="Transparent"
+                                 Foreground="{StaticResource ChromeTextBrush}"
+                                 CaretBrush="{StaticResource ChromeTextBrush}" />
+                    </Border>
+
+                    <ListBox ItemsSource="{Binding Panels}"
+                             SelectedItem="{Binding CurrentPanel}"
+                             BorderThickness="0"
+                             Background="Transparent"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="Padding" Value="16,8" />
+                                <Setter Property="Cursor" Value="Hand" />
+                                <Setter Property="Visibility" Value="{Binding IsVisible, Converter={StaticResource BoolToVis}}" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListBoxItem">
+                                            <Border x:Name="row" Background="Transparent" Padding="16,8">
+                                                <ContentPresenter Content="{Binding Title}" />
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsSelected" Value="True">
+                                                    <Setter TargetName="row" Property="Background" Value="{StaticResource ChromeFieldBrush}" />
+                                                </Trigger>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="row" Property="Background" Value="{StaticResource ChromeFieldBrush}" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                    </ListBox>
+                </DockPanel>
+            </Border>
+
+            <!-- ===== 右侧内容区 ===== -->
+            <ContentControl Grid.Column="1"
+                            Content="{Binding CurrentPanel}"
+                            ContentTemplateSelector="{StaticResource PanelTemplateSelector}" />
+        </Grid>
+
+        <!-- ===== 底部按钮栏 ===== -->
+        <Border Grid.Row="1"
+                Background="{StaticResource ChromeToolbarBrush}"
+                BorderBrush="{StaticResource ChromeBorderBrush}"
+                BorderThickness="0,1,0,0"
+                Padding="16,10">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="导出配置…"
+                        Command="{Binding ExportCommand}"
+                        Padding="16,6" Margin="0,0,8,0"
+                        Style="{StaticResource StandardButton}" />
+                <Button Content="恢复默认设置"
+                        Command="{Binding ResetCommand}"
+                        Padding="16,6"
+                        Style="{StaticResource DangerButton}" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

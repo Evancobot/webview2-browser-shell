@@ -1,0 +1,123 @@
+<UserControl x:Class="ChromeClone.App.Settings.SettingsRow"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:core="clr-namespace:ChromeClone.App.Settings">
+    <Grid Margin="0,8,0,8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="200" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- 标题 -->
+        <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+            <TextBlock Text="{Binding Title}"
+                       Foreground="{StaticResource ChromeTextBrush}"
+                       FontSize="13" />
+            <TextBlock Text="{Binding Description}"
+                       Foreground="{StaticResource ChromeSubtleTextBrush}"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       Visibility="{Binding Description, Converter={StaticResource StringToVis}}" />
+        </StackPanel>
+
+        <!-- 值控件容器（用 DataTrigger 按类型切换） -->
+        <ContentControl Grid.Column="1" VerticalAlignment="Center"
+                        IsEnabled="{Binding IsManaged, Converter={StaticResource InverseBool}}"
+                        DataContext="{Binding}">
+
+            <ContentControl.Resources>
+                <!-- CheckBox（bool 类型） -->
+                <Style TargetType="CheckBox" x:Key="BoolRow">
+                    <Setter Property="Content" Value="" />
+                    <Setter Property="IsChecked" Value="{Binding CurrentValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    <Setter Property="VerticalContentAlignment" Value="Center" />
+                </Style>
+
+                <!-- ComboBox（枚举 string + AllowedValues） -->
+                <Style TargetType="ComboBox" x:Key="EnumRow">
+                    <Setter Property="ItemsSource" Value="{Binding AllowedValues}" />
+                    <Setter Property="SelectedItem" Value="{Binding CurrentValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    <Setter Property="FontSize" Value="13" />
+                    <Setter Property="Padding" Value="6,2" />
+                    <Setter Property="Width" Value="180" />
+                </Style>
+
+                <!-- TextBox（string / int / string[]） -->
+                <Style TargetType="TextBox" x:Key="StringRow">
+                    <Setter Property="Text" Value="{Binding DisplayValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    <Setter Property="FontSize" Value="13" />
+                    <Setter Property="Padding" Value="6,4" />
+                    <Setter Property="MinWidth" Value="240" />
+                    <Setter Property="VerticalContentAlignment" Value="Center" />
+                </Style>
+            </ContentControl.Resources>
+
+            <ContentControl.Style>
+                <Style TargetType="ContentControl">
+                    <Setter Property="ContentTemplate">
+                        <Setter.Value>
+                            <DataTemplate>
+                                <CheckBox Style="{StaticResource BoolRow}" />
+                            </DataTemplate>
+                        </Setter.Value>
+                    </Setter>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsEnum}" Value="True">
+                            <Setter Property="ContentTemplate">
+                                <Setter.Value>
+                                    <DataTemplate>
+                                        <ComboBox Style="{StaticResource EnumRow}" />
+                                    </DataTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsString}" Value="True">
+                            <Setter Property="ContentTemplate">
+                                <Setter.Value>
+                                    <DataTemplate>
+                                        <TextBox Style="{StaticResource StringRow}" />
+                                    </DataTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsInt}" Value="True">
+                            <Setter Property="ContentTemplate">
+                                <Setter.Value>
+                                    <DataTemplate>
+                                        <TextBox Style="{StaticResource StringRow}" />
+                                    </DataTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsStringArray}" Value="True">
+                            <Setter Property="ContentTemplate">
+                                <Setter.Value>
+                                    <DataTemplate>
+                                        <TextBox Style="{StaticResource StringRow}" ToolTip="多个值用英文逗号分隔" />
+                                    </DataTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </ContentControl.Style>
+        </ContentControl>
+
+        <!-- 受控/只读状态标签 -->
+        <TextBlock Grid.Column="1" Grid.Row="1" Margin="0,4,0,0"
+                   Text="{Binding ManagedLabel}"
+                   Foreground="{StaticResource ChromeSubtleTextBrush}"
+                   FontSize="11"
+                   Visibility="{Binding ManagedLabel, Converter={StaticResource StringToVis}}" />
+        <TextBlock Grid.Column="1" Grid.Row="1" Margin="0,4,0,0"
+                   Text="（只读）"
+                   Foreground="{StaticResource ChromeSubtleTextBrush}"
+                   FontSize="11"
+                   Visibility="{Binding IsReadOnly, Converter={StaticResource BoolToVis}}"
+                   HorizontalAlignment="Left" />
+    </Grid>
+</UserControl>

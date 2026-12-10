@@ -3,6 +3,7 @@ using ChromeClone.Core.Bookmarks;
 using ChromeClone.Core.History;
 using ChromeClone.Core.Navigation;
 using ChromeClone.Core.Omnibox;
+using ChromeClone.Core.Preferences;
 using ChromeClone.Core.Search;
 using ChromeClone.Core.Shortcuts;
 using ChromeClone.Data.Bookmarks;
@@ -55,6 +56,16 @@ public sealed class ProfileServices : IDisposable
             }
         }
 
+        // M4 偏好：用户层 Preferences（与数据目录同根的用户数据根），策略取注册表，命令行取启动参数。
+        UserDataRoot = root;
+        var preferencesPath = Path.Combine(root, "Preferences");
+        PreferenceStore = new JsonPreferenceStore(preferencesPath);
+        PolicySource = new RegistryPolicySource();
+        CommandLineSource = new CommandLineSource();
+        Preferences = new PreferenceService(PolicySource, CommandLineSource, PreferenceStore);
+        ThemeManager = new ThemeManager(Preferences);
+        ThemeManager.ApplyInitial();
+
         History = new HistoryService(HistoryRepository);
         Classifier = new InputClassifier(SearchEngine.Bing, KeywordRegistry.CreateDefault());
         Engine = new OmniboxEngine(HistoryRepository, BookmarkRepository, ShortcutRepository);
@@ -64,10 +75,17 @@ public sealed class ProfileServices : IDisposable
             History,
             SearchEngine.Bing,
             remote: new BingSearchSuggestionService());
+
+        // 订阅偏好变更，统一将 Tier-1 开关即时应用到 Core 服务（无需重启）。
+        Preferences.Changed += OnPreferencesChanged;
+        ApplyPreferenceState();
     }
 
     /// <summary>我方 SQLite 库连接串（导入器复用同一库）。</summary>
     public string ConnectionString { get; }
+
+    /// <summary>用户数据根目录（Preferences 与 data/ 所在目录）。</summary>
+    public string UserDataRoot { get; }
 
     public IHistoryRepository HistoryRepository { get; }
 
@@ -82,6 +100,73 @@ public sealed class ProfileServices : IDisposable
     public OmniboxEngine Engine { get; }
 
     public OmniboxService Omnibox { get; }
+
+    /// <summary>四层偏好合并服务（UI 只经此访问设置，不直接读文件/注册表）。</summary>
+    public PreferenceService Preferences { get; }
+
+    public JsonPreferenceStore PreferenceStore { get; }
+
+    public RegistryPolicySource PolicySource { get; }
+
+    public CommandLineSource CommandLineSource { get; }
+
+    public ThemeManager ThemeManager { get; }
+
+    /// <summary>
+    /// 响应 Preferences.Changed（批量重置也会触发 Key=null 的一次性事件）。
+    /// 对 Classifier 和 Omnibox 全部重算——Tier-1 开关必须即时生效，不管改的是哪一个键。
+    /// </summary>
+    private void OnPreferencesChanged(object? sender, PreferenceChangedEventArgs e)
+    {
+        ApplyPreferenceState();
+    }
+
+    private void ApplyPreferenceState()
+    {
+        var engineId = Preferences.Get<string>(PreferenceNames.DefaultSearchEngine);
+        var engine = SearchEngine.FromId(engineId);
+        Classifier.UpdateDefaultEngine(engine);
+        Omnibox.UpdateSearchEngine(engine);
+
+        var shortcutOn = Preferences.Get<bool>(PreferenceNames.SearchShowShortcuts);
+        var historyOn = Preferences.Get<bool>(PreferenceNames.SearchShowHistory);
+        var bookmarkOn = Preferences.Get<bool>(PreferenceNames.SearchShowBookmarks);
+        var remoteOn = Preferences.Get<bool>(PreferenceNames.SearchSuggestEnabled);
+
+        var newOptions = OmniboxOptions.Default with
+        {
+            EnableShortcutSuggestions = shortcutOn,
+            EnableHistorySuggestions = historyOn,
+            EnableBookmarkSuggestions = bookmarkOn,
+            EnableSearchSuggestions = remoteOn,
+        };
+
+        var newEngine = new OmniboxEngine(
+            HistoryRepository,
+            BookmarkRepository,
+            ShortcutRepository,
+            options: newOptions);
+        Omnibox.UpdateEngine(newEngine);
+    }
+
+    /// <summary>
+    /// 生效的下载目录：偏好显式配置时用偏好值，否则回退系统“下载”文件夹（M5 下载功能消费）。
+    /// </summary>
+    public string EffectiveDownloadDirectory
+    {
+        get
+        {
+            var configured = Preferences.Get<string>(PreferenceNames.DownloadDirectory);
+            if (!string.IsNullOrWhiteSpace(configured))
+            {
+                return configured;
+            }
+
+            return Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                "Downloads");
+        }
+    }
 
     /// <summary>
     /// 一次性引导：检测到 Edge/Chrome 数据且本地历史库为空时，后台异步导入，不阻塞启动、不弹模态。
@@ -159,8 +244,10 @@ public sealed class ProfileServices : IDisposable
         _lastRecordedUrl = url;
     }
 
-    /// <summary>SQLite 仓储即时落盘，无内存脏数据需要刷盘；保留以兼容调用方生命周期。</summary>
+    /// <summary>SQLite 仓储即时落盘，无内存脏数据需要刷盘；释放持有注册表句柄的策略源。</summary>
     public void Dispose()
     {
+        Preferences.Changed -= OnPreferencesChanged;
+        PolicySource.Dispose();
     }
 }

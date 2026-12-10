@@ -46,5 +46,11 @@ public sealed record OmniboxOptions
     /// <summary>输入恰好等于 host 或完整 URL 时的精确命中加成。</summary>
     public double ExactMatchBonus { get; init; } = 300;
 
+    // —— 来源开关（Tier-1 偏好即时生效）——
+    public bool EnableShortcutSuggestions { get; init; } = true;
+    public bool EnableHistorySuggestions { get; init; } = true;
+    public bool EnableBookmarkSuggestions { get; init; } = true;
+    public bool EnableSearchSuggestions { get; init; } = true;
+
     public static OmniboxOptions Default { get; } = new();
 }

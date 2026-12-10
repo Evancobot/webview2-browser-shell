@@ -4,16 +4,12 @@
              Startup="OnStartup"
              Exit="OnExit">
     <Application.Resources>
-        <!-- Chrome-like light theme palette (plan §8: no proprietary assets). -->
-        <Color x:Key="ChromeToolbarColor">#DEE1E6</Color>
-        <SolidColorBrush x:Key="ChromeToolbarBrush" Color="#DEE1E6" />
-        <SolidColorBrush x:Key="ChromeCaptionHoverBrush" Color="#C7CACD" />
-        <SolidColorBrush x:Key="ChromeCloseHoverBrush" Color="#E81123" />
-        <SolidColorBrush x:Key="ChromeFieldBrush" Color="#FFFFFF" />
-        <SolidColorBrush x:Key="ChromeTextBrush" Color="#1F1F1F" />
-        <SolidColorBrush x:Key="ChromeSubtleTextBrush" Color="#5F6368" />
-        <SolidColorBrush x:Key="ChromeBorderBrush" Color="#C4C7CC" />
-        <SolidColorBrush x:Key="ChromeAccentBrush" Color="#0B57D0" />
+        <ResourceDictionary>
+            <!-- 主题画刷独立成字典，ThemeManager 通过替换该合并字典实现浅/深换肤（M4）。
+                 默认浅色，键名在 Themes/Light.xaml 与 Themes/Dark.xaml 间保持一致。 -->
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Themes/Light.xaml" />
+            </ResourceDictionary.MergedDictionaries>
 
         <!-- Icon geometry, 24x24 viewBox, stroked. -->
         <Geometry x:Key="IconBack">M15 5 L8 12 L15 19</Geometry>
@@ -125,9 +121,10 @@
             <Setter Property="Background" Value="Transparent" />
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#CFD3D9" />
+                    <Setter Property="Background" Value="{StaticResource ChromeCaptionHoverBrush}" />
                 </Trigger>
             </Style.Triggers>
         </Style>
+        </ResourceDictionary>
     </Application.Resources>
 </Application>

@@ -12,11 +12,11 @@ namespace ChromeClone.Core.Omnibox;
 /// </summary>
 public sealed class OmniboxService
 {
-    private readonly OmniboxEngine _engine;
+    private OmniboxEngine _engine;
     private readonly ISearchSuggestionService? _remote;
     private readonly IShortcutRepository _shortcuts;
     private readonly HistoryService _historyService;
-    private readonly SearchEngine _searchEngine;
+    private SearchEngine _searchEngine;
     private readonly OmniboxOptions _options;
     private readonly Func<DateTimeOffset> _clock;
     private readonly TimeSpan _remoteTimeout;
@@ -41,6 +41,18 @@ public sealed class OmniboxService
         _remoteTimeout = remoteTimeout ?? TimeSpan.FromMilliseconds(1500);
     }
 
+    /// <summary>运行时替换默认搜索引擎（偏好变更时调用）。</summary>
+    public void UpdateSearchEngine(SearchEngine engine)
+    {
+        _searchEngine = engine ?? throw new ArgumentNullException(nameof(engine));
+    }
+
+    /// <summary>运行时替换本地建议引擎（偏好变更时构造新 OmniboxOptions 后整体替换）。</summary>
+    public void UpdateEngine(OmniboxEngine engine)
+    {
+        _engine = engine ?? throw new ArgumentNullException(nameof(engine));
+    }
+
     /// <summary>仅本地建议，同步返回（UI 每次按键先用它即时渲染）。</summary>
     public OmniboxResult QueryLocal(string? query)
     {
@@ -58,7 +70,7 @@ public sealed class OmniboxService
         var trimmed = query?.Trim() ?? string.Empty;
         var local = _engine.Query(trimmed);
 
-        if (_remote is null || trimmed.Length == 0)
+        if (_remote is null || trimmed.Length == 0 || !_options.EnableSearchSuggestions)
         {
             return new OmniboxResult(trimmed, local);
         }

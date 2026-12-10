@@ -7,6 +7,7 @@ using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using ChromeClone.App.Services;
+using ChromeClone.App.Settings;
 using ChromeClone.App.ViewModels;
 using ChromeClone.Core.Navigation;
 using ChromeClone.Core.Omnibox;
@@ -21,8 +22,8 @@ public partial class MainWindow : Window
 {
     private const string SessionFileName = "snapshot.json";
 
-    private readonly InputClassifier _classifier = new(SearchEngine.Bing);
     private readonly ProfileServices _profileServices = new();
+    private readonly InputClassifier _classifier;
     private readonly OmniboxViewModel _omnibox;
     private readonly ObservableCollection<TabViewModel> _tabs = new();
     private bool _suppressOmniboxSync;
@@ -36,6 +37,7 @@ public partial class MainWindow : Window
     private bool _suppressAddressSync;
     private bool _isClosing;
     private Border? _newTabButton;
+    private SettingsWindow? _settingsWindow;
 
     // Drag-reorder state.
     private TabViewModel? _dragTab;
@@ -45,6 +47,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        _classifier = _profileServices.Classifier;
         _omnibox = new OmniboxViewModel(_profileServices.Omnibox);
         OmniboxPopup.DataContext = _omnibox;
         AddressBorder.SizeChanged += (_, _) =>
@@ -661,6 +664,29 @@ public partial class MainWindow : Window
         {
             _activeTab.View.Reload();
         }
+    }
+
+    private void OnSettingsClick(object sender, RoutedEventArgs e)
+    {
+        if (_settingsWindow is not null)
+        {
+            // 单实例：已开则聚焦，避免重复弹窗。
+            if (_settingsWindow.WindowState == WindowState.Minimized)
+            {
+                _settingsWindow.WindowState = WindowState.Normal;
+            }
+
+            _settingsWindow.Activate();
+            _settingsWindow.Focus();
+            return;
+        }
+
+        _settingsWindow = new SettingsWindow(_profileServices.Preferences, _profileServices.PreferenceStore)
+        {
+            Owner = this,
+        };
+        _settingsWindow.Closed += (_, _) => _settingsWindow = null;
+        _settingsWindow.Show();
     }
 
     // ---- Context menu ----

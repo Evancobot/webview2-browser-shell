@@ -1,0 +1,14 @@
+<UserControl x:Class="ChromeClone.App.Settings.Panels.LanguagesPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:ChromeClone.App.Settings">
+    <ScrollViewer Padding="28,20" VerticalScrollBarVisibility="Auto">
+        <ItemsControl ItemsSource="{Binding Bindings}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <local:SettingsRow />
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </ScrollViewer>
+</UserControl>
